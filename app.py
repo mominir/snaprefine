@@ -10,6 +10,9 @@ import os
 
 app = Flask(__name__)
 
+# Load environment variables
+load_dotenv()
+
 REMOVE_BG_API_KEY = os.getenv("REMOVE_BG_API_KEY")
 
 cloudinary.config(
@@ -24,13 +27,18 @@ def index():
     return render_template("index.html")
 
 
-def process_single_image(input_image_bytes):
+def process_single_image(input_image_bytes, selected_bg_hex):
     """Remove background, enhance, and return a ready-to-paste passport PIL image."""
-    # Step 1: Background removal
+    # Step 1: Background removal with custom color
+    api_bg_color = selected_bg_hex.lstrip('#')
+    
     response = requests.post(
         "https://api.remove.bg/v1.0/removebg",
         files={"image_file": input_image_bytes},
-        data={"size": "auto"},
+        data={
+            "size": "auto",
+            "bg_color": api_bg_color
+        },
         headers={"X-Api-Key": REMOVE_BG_API_KEY},
     )
 
@@ -50,7 +58,7 @@ def process_single_image(input_image_bytes):
     img = Image.open(bg_removed)
 
     if img.mode in ("RGBA", "LA"):
-        background = Image.new("RGB", img.size, (255, 255, 255))
+        background = Image.new("RGB", img.size, selected_bg_hex)
         background.paste(img, mask=img.split()[-1])
         processed_img = background
     else:
@@ -81,7 +89,7 @@ def process_single_image(input_image_bytes):
     img = Image.open(BytesIO(enhanced_img_data))
 
     if img.mode in ("RGBA", "LA"):
-        background = Image.new("RGB", img.size, (255, 255, 255))
+        background = Image.new("RGB", img.size, selected_bg_hex)
         background.paste(img, mask=img.split()[-1])
         passport_img = background
     else:
@@ -99,14 +107,16 @@ def process():
     passport_height = int(request.form.get("height", 480))
     border = int(request.form.get("border", 2))
     spacing = int(request.form.get("spacing", 10))
+    
+    # NEW: Get background color from form
+    selected_bg_color = request.form.get("bgColor", "#ffffff")
+    
     margin_x = 10
     margin_y = 10
     horizontal_gap = 10
     a4_w, a4_h = 2480, 3508
 
     # Collect images and their copy counts
-    # Supports: image_0, image_1, ... and copies_0, copies_1, ...
-    # Also supports legacy single: image + copies
     images_data = []
 
     # Multi-image mode
@@ -133,7 +143,8 @@ def process():
     for idx, (img_bytes, copies) in enumerate(images_data):
         print(f"DEBUG: Processing image {idx + 1} with {copies} copies")
         try:
-            img = process_single_image(img_bytes)
+            # Pass the bg color to the single image processor
+            img = process_single_image(img_bytes, selected_bg_color)
             img = img.resize((passport_width, passport_height), Image.LANCZOS)
             img = ImageOps.expand(img, border=border, fill="black")
             passport_images.append((img, copies))
@@ -204,4 +215,8 @@ def process():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    # Get the port from the environment variable (Render sets this automatically)
+    # If it can't find it (like on your laptop), it defaults to 5000
+    import os
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port)
