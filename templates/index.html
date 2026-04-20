@@ -12,8 +12,8 @@
     />
     <link
       rel="icon"
-      href="https://res.cloudinary.com/dcajb02df/image/upload/v1753960691/logo_pyncju.png"
       type="image/png"
+      href="{{ url_for('static', filename='logo.png') }}"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SnapRefine</title>
@@ -76,7 +76,16 @@
     >
       <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16">
-          <span class="text-2xl font-bold text-blue-400">SnapRefine</span>
+          <div class="flex items-center gap-3">
+            <img
+              src="{{ url_for('static', filename='logo.png') }}"
+              alt="SnapRefine Logo"
+              class="h-8 w-auto object-contain"
+            />
+            <span class="text-2xl font-bold text-blue-400">SnapRefine</span>
+          </div>
+
+          <div></div>
         </div>
       </nav>
     </header>
@@ -234,6 +243,43 @@
                 <label class="block mb-1 text-sm font-medium text-blue-400"
                   >Background Color (Removal)</label
                 >
+                <div class="flex gap-3 mb-4 justify-center flex-wrap">
+                  <button
+                    type="button"
+                    class="color-preset w-12 h-12 rounded-lg border-2 border-transparent transition-all hover:scale-110 cursor-pointer"
+                    data-color="#FFFFFF"
+                    style="background-color: #ffffff; border-color: #666"
+                    title="White"
+                  ></button>
+                  <button
+                    type="button"
+                    class="color-preset w-12 h-12 rounded-lg border-2 border-transparent transition-all hover:scale-110 cursor-pointer"
+                    data-color="#F5F5F5"
+                    style="background-color: #f5f5f5; border-color: #999"
+                    title="Off-White"
+                  ></button>
+                  <button
+                    type="button"
+                    class="color-preset w-12 h-12 rounded-lg border-2 border-transparent transition-all hover:scale-110 cursor-pointer"
+                    data-color="#ADD8E6"
+                    style="background-color: #add8e6"
+                    title="Light Blue"
+                  ></button>
+                  <button
+                    type="button"
+                    class="color-preset w-12 h-12 rounded-lg border-2 border-transparent transition-all hover:scale-110 cursor-pointer"
+                    data-color="#002366"
+                    style="background-color: #002366"
+                    title="Royal Blue"
+                  ></button>
+                  <button
+                    type="button"
+                    class="color-preset w-12 h-12 rounded-lg border-2 border-transparent transition-all hover:scale-110 cursor-pointer"
+                    data-color="#FF0000"
+                    style="background-color: #ff0000"
+                    title="Red"
+                  ></button>
+                </div>
                 <div
                   class="flex items-center gap-4 bg-gray-700 border border-gray-600 rounded-lg p-2"
                 >
@@ -633,6 +679,32 @@
             widthInput.setAttribute("readonly", "readonly");
             heightInput.setAttribute("readonly", "readonly");
           }
+        }
+      });
+
+      // Color preset functionality
+      const colorPresets = document.querySelectorAll(".color-preset");
+      const bgColorInput = document.getElementById("bgColor");
+
+      colorPresets.forEach((preset) => {
+        preset.addEventListener("click", (e) => {
+          e.preventDefault();
+          const color = preset.getAttribute("data-color");
+          bgColorInput.value = color;
+
+          // Update active state
+          colorPresets.forEach((p) => {
+            p.style.borderColor = "transparent";
+          });
+          preset.style.borderColor = "#3b82f6";
+        });
+
+        // Check if this preset matches the current color
+        if (
+          preset.getAttribute("data-color").toUpperCase() ===
+          bgColorInput.value.toUpperCase()
+        ) {
+          preset.style.borderColor = "#3b82f6";
         }
       });
 
