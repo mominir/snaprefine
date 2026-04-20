@@ -134,11 +134,11 @@ def process():
     
     # Spacing and border in mm (converted to pixels)
     cutting_gap_mm = float(request.form.get("cuttingGap", 3))
-    border_mm = float(request.form.get("border", 1))
+    border_mm = float(request.form.get("border", 0.2))
     
-    # Convert spacing and border from mm to pixels (300 DPI)
-    spacing = int((cutting_gap_mm * DPI) / MM_TO_INCH)
-    border = int((border_mm * DPI) / MM_TO_INCH)
+    # Convert spacing and border from mm to pixels (300 DPI) with rounding
+    spacing = round((cutting_gap_mm * DPI) / MM_TO_INCH)
+    border = round((border_mm * DPI) / MM_TO_INCH)
     
     # NEW: Get background color from form
     selected_bg_color = request.form.get("bgColor", "#ffffff")
@@ -177,7 +177,7 @@ def process():
             img = process_single_image(img_bytes, selected_bg_color)
             # Use ImageOps.fit to maintain aspect ratio while fitting to dimensions
             img = ImageOps.fit(img, (passport_width, passport_height), Image.LANCZOS)
-            img = ImageOps.expand(img, border=border, fill="black")
+            img = ImageOps.expand(img, border=max(1, border), fill="black")
             passport_images.append((img, copies))
         except ValueError as e:
             err_str = str(e)
