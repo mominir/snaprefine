@@ -156,45 +156,77 @@
             class="hidden bg-gray-900/50 p-6 rounded-lg border border-gray-700"
           >
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
+              <div class="sm:col-span-2">
+                <label class="block mb-1 text-sm font-medium">Page Size</label>
+                <select
+                  id="pageSize"
+                  class="w-full bg-gray-700 border border-gray-600 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="A4">A4 (210 x 297 mm)</option>
+                  <option value="A5">A5 (148 x 210 mm)</option>
+                  <option value="A6">A6 (105 x 148 mm)</option>
+                  <option value="Letter">US Letter (215.9 x 279.4 mm)</option>
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block mb-1 text-sm font-medium">Photo Type</label>
+                <select
+                  id="photoType"
+                  class="w-full bg-gray-700 border border-gray-600 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                >
+                  <option value="custom">Custom (Manual)</option>
+                  <option value="india-uk-eu">
+                    India / UK / EU (35 x 45 mm)
+                  </option>
+                  <option value="us-passport">
+                    US Passport (2 x 2 in / 51 x 51 mm)
+                  </option>
+                  <option value="china">China (33 x 48 mm)</option>
+                </select>
+              </div>
               <div>
-                <label class="block mb-1 text-sm font-medium">Width (px)</label>
+                <label class="block mb-1 text-sm font-medium">Width (mm)</label>
                 <input
                   type="number"
                   id="width"
-                  value="390"
+                  value="35"
+                  step="0.1"
                   class="w-full bg-gray-700 border border-gray-600 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
               <div>
                 <label class="block mb-1 text-sm font-medium"
-                  >Height (px)</label
+                  >Height (mm)</label
                 >
                 <input
                   type="number"
                   id="height"
-                  value="480"
+                  value="45"
+                  step="0.1"
                   class="w-full bg-gray-700 border border-gray-600 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
               <div>
                 <label class="block mb-1 text-sm font-medium"
-                  >Spacing (px)</label
+                  >Cutting Gap (mm)</label
                 >
                 <input
                   type="number"
-                  id="spacing"
-                  value="10"
+                  id="cuttingGap"
+                  value="3"
+                  step="0.1"
                   class="w-full bg-gray-700 border border-gray-600 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
               <div>
                 <label class="block mb-1 text-sm font-medium"
-                  >Border (px)</label
+                  >Border (mm)</label
                 >
                 <input
                   type="number"
                   id="border"
-                  value="2"
+                  value="1"
+                  step="0.1"
                   class="w-full bg-gray-700 border border-gray-600 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -574,6 +606,36 @@
           : "Hide Advanced Options";
       });
 
+      const photoTypeDropdown = document.getElementById("photoType");
+      const widthInput = document.getElementById("width");
+      const heightInput = document.getElementById("height");
+
+      const PHOTO_PRESETS = {
+        "india-uk-eu": { width: 35, height: 45 },
+        "us-passport": { width: 51, height: 51 },
+        china: { width: 33, height: 48 },
+      };
+
+      photoTypeDropdown.addEventListener("change", (e) => {
+        const selectedType = e.target.value;
+        if (selectedType === "custom") {
+          // Clear readonly and allow manual input
+          widthInput.removeAttribute("readonly");
+          heightInput.removeAttribute("readonly");
+          widthInput.value = "";
+          heightInput.value = "";
+        } else {
+          // Apply preset and set readonly
+          const preset = PHOTO_PRESETS[selectedType];
+          if (preset) {
+            widthInput.value = preset.width;
+            heightInput.value = preset.height;
+            widthInput.setAttribute("readonly", "readonly");
+            heightInput.setAttribute("readonly", "readonly");
+          }
+        }
+      });
+
       generateBtn.addEventListener("click", () => {
         if (photos.length === 0) {
           showNotification("Please upload at least one photo.");
@@ -590,9 +652,13 @@
         });
         formData.append("width", document.getElementById("width").value);
         formData.append("height", document.getElementById("height").value);
-        formData.append("spacing", document.getElementById("spacing").value);
+        formData.append(
+          "cuttingGap",
+          document.getElementById("cuttingGap").value,
+        );
         formData.append("border", document.getElementById("border").value);
         formData.append("bgColor", document.getElementById("bgColor").value); // Send BG Color
+        formData.append("pageSize", document.getElementById("pageSize").value); // Send Page Size
 
         loading.classList.remove("hidden");
         generateBtn.disabled = true;

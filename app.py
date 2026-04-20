@@ -102,19 +102,49 @@ def process_single_image(input_image_bytes, selected_bg_hex):
 def process():
     print("==== /process endpoint hit ====")
 
-    # Layout settings
-    passport_width = int(request.form.get("width", 390))
-    passport_height = int(request.form.get("height", 480))
-    border = int(request.form.get("border", 2))
-    spacing = int(request.form.get("spacing", 10))
+    # Page size definitions: {name: (width_mm, height_mm)}
+    PAGE_SIZES = {
+        "A4": (210, 297),
+        "A5": (148, 210),
+        "A6": (105, 148),
+        "Letter": (215.9, 279.4),
+    }
+
+    # DPI constant for conversion
+    DPI = 300
+    MM_TO_INCH = 25.4
+
+    # Get page size from form, default to A4
+    page_size_name = request.form.get("pageSize", "A4")
+    if page_size_name not in PAGE_SIZES:
+        page_size_name = "A4"
+
+    # Convert page dimensions from mm to pixels (300 DPI)
+    page_width_mm, page_height_mm = PAGE_SIZES[page_size_name]
+    page_width = int((page_width_mm * DPI) / MM_TO_INCH)
+    page_height = int((page_height_mm * DPI) / MM_TO_INCH)
+
+    # Photo dimensions in mm (kept separate from page dimensions)
+    passport_width_mm = float(request.form.get("width", 35))
+    passport_height_mm = float(request.form.get("height", 45))
+    
+    # Convert photo dimensions from mm to pixels (300 DPI)
+    passport_width = int((passport_width_mm * DPI) / MM_TO_INCH)
+    passport_height = int((passport_height_mm * DPI) / MM_TO_INCH)
+    
+    # Spacing and border in mm (converted to pixels)
+    cutting_gap_mm = float(request.form.get("cuttingGap", 3))
+    border_mm = float(request.form.get("border", 1))
+    
+    # Convert spacing and border from mm to pixels (300 DPI)
+    spacing = int((cutting_gap_mm * DPI) / MM_TO_INCH)
+    border = int((border_mm * DPI) / MM_TO_INCH)
     
     # NEW: Get background color from form
     selected_bg_color = request.form.get("bgColor", "#ffffff")
     
     margin_x = 10
     margin_y = 10
-    horizontal_gap = 10
-    a4_w, a4_h = 2480, 3508
 
     # Collect images and their copy counts
     images_data = []
@@ -136,7 +166,7 @@ def process():
     if not images_data:
         return "No image uploaded", 400
 
-    print(f"DEBUG: Processing {len(images_data)} image(s)")
+    print(f"DEBUG: Processing {len(images_data)} image(s) with page size {page_size_name} ({page_width}x{page_height})")
 
     # Process all images
     passport_images = []
@@ -145,7 +175,8 @@ def process():
         try:
             # Pass the bg color to the single image processor
             img = process_single_image(img_bytes, selected_bg_color)
-            img = img.resize((passport_width, passport_height), Image.LANCZOS)
+            # Use ImageOps.fit to maintain aspect ratio while fitting to dimensions
+            img = ImageOps.fit(img, (passport_width, passport_height), Image.LANCZOS)
             img = ImageOps.expand(img, border=border, fill="black")
             passport_images.append((img, copies))
         except ValueError as e:
@@ -162,31 +193,31 @@ def process():
     paste_w = passport_width + 2 * border
     paste_h = passport_height + 2 * border
 
-    # Build all pages
+    # Build all pages using the selected page dimensions
     pages = []
-    current_page = Image.new("RGB", (a4_w, a4_h), "white")
+    current_page = Image.new("RGB", (page_width, page_height), "white")
     x, y = margin_x, margin_y
 
     def new_page():
         nonlocal current_page, x, y
         pages.append(current_page)
-        current_page = Image.new("RGB", (a4_w, a4_h), "white")
+        current_page = Image.new("RGB", (page_width, page_height), "white")
         x, y = margin_x, margin_y
 
     for passport_img, copies in passport_images:
         for _ in range(copies):
             # Move to next row if needed
-            if x + paste_w > a4_w - margin_x:
+            if x + paste_w > page_width - margin_x:
                 x = margin_x
                 y += paste_h + spacing
 
             # Move to next page if needed
-            if y + paste_h > a4_h - margin_y:
+            if y + paste_h > page_height - margin_y:
                 new_page()
 
             current_page.paste(passport_img, (x, y))
             print(f"DEBUG: Placed at x={x}, y={y}")
-            x += paste_w + horizontal_gap
+            x += paste_w + spacing
 
     pages.append(current_page)
     print(f"DEBUG: Total pages = {len(pages)}")
